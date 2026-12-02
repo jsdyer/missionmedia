@@ -12,3 +12,13 @@ test('board round trip preserves notes and actual checked timestamp',()=>{const 
 test('board imports reject invalid schemas, duplicate IDs and over-limit collections',()=>{const i=saveItem(parsed());assert.throws(()=>parseBoards({schema:'wrong',items:[]}));assert.throws(()=>parseBoards({schema:SCHEMA,items:[i,i]}));assert.throws(()=>parseBoards({schema:SCHEMA,items:Array(301).fill(i)}));assert.throws(()=>saveItem({id:'x',type:'wrong'}));});
 test('new arbitrary IDs import beyond presets without replacing local notes',()=>{const a=saveItem(parsed(),'first','keep');const b=saveItem({...parsed(),id:'outside-default-900'},'Unlisted subject');const merged=mergeBoards([a],[{...a,notes:'overwrite'},b]);assert.equal(merged.length,2);assert.equal(merged[0].notes,'keep');assert.equal(merged[1].board,'Unlisted subject');});
 test('credit fallbacks are explicit and export does not invent photographers',()=>{const i=saveItem(parsed(),'=FORMULA',' notes');assert.match(credit(i),/NASA \/ JSC/);assert.match(credit(i),/1969-07-11/);const c=creditsCSV([i]);assert.match(c,/'=FORMULA/);assert.match(c,/"","JSC"/);});
+
+test('exact record lookup handles current and historical NASA URLs and keeps the exact ID', async () => {
+  const {archiveId, exactSearchURL, normalizeItem} = await import('../web/model.mjs');
+  assert.equal(archiveId('https://images.nasa.gov/details/NASA%20ID'), 'NASA ID');
+  assert.equal(archiveId('https://images.nasa.gov/details-NASA-id'), 'NASA-id');
+  assert.equal(new URL(exactSearchURL('NASA ID')).searchParams.get('nasa_id'), 'NASA ID');
+  assert.throws(() => archiveId('https://example.com/details/other'));
+  const base = {nasa_id:'PHOTO',title:'Example',media_type:'image',description:'Source caption.  Credit: NASA, ESA and the example team  Other text.'};
+  assert.equal(normalizeItem({data:[base]}).creator, 'NASA, ESA and the example team');
+});

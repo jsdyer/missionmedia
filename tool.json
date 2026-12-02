@@ -1,7 +1,7 @@
 {
   "id": "missionmedia",
   "title": "Mission Media",
-  "description": "Search NASA images, video and audio, inspect original assets and collect private research boards with credits.",
+  "description": "Search NASA photos, video and audio by subject or exact archive ID, browse curated collections and save credited sources to private boards.",
   "category": "media",
   "tags": [
     "NASA",
@@ -18,7 +18,11 @@
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "live",
-    "detail": "Searches NASA\u2019s public media library on demand. Saved board names and notes stay on your device; source dates and credits come from NASA metadata."
+    "mode": "mixed",
+    "detail": "NASA supplies live search results, file manifests and credits. Curated collections preserve checked identifiers, media types and catalogue dates."
+  },
+  "result_directory": {
+    "path": "collections/",
+    "title": "NASA archive media collections"
   }
 }

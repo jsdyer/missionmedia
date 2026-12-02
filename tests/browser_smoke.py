@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import json,os,shutil,tempfile,threading
+import re
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -42,6 +43,23 @@ def main():
                 page.screenshot(path=str(screenshots/'desktop.png'),full_page=True);page.set_viewport_size({'width':390,'height':844});assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth');page.screenshot(path=str(screenshots/'mobile.png'),full_page=True)
                 page.route('https://images-api.nasa.gov/search*',lambda r:r.fulfill(status=503,body='unavailable'))
                 page.locator('[data-tab="search"]').click();page.get_by_role('button',name='Search NASA',exact=True).click();expect(page.locator('#search-status')).to_contain_text('HTTP 503')
+                page.unroute('https://images-api.nasa.gov/search*')
+                page.route('https://images-api.nasa.gov/search*',lambda r:r.fulfill(json={'collection':{'metadata':{'total_hits':1},'items':[item]}}))
+                page.locator('#record-id').fill('https://images.nasa.gov/details-test-mission')
+                page.get_by_role('button',name='Inspect record').click()
+                expect(page.locator('#detail h2')).to_have_text('Unlisted mission footage')
+                expect(page.get_by_role('link',name='Link to this record')).to_have_attribute('href',re.compile(r'item=test-mission#detail'))
+                page.reload()
+                expect(page.locator('#detail h2')).to_have_text('Unlisted mission footage')
+                page.locator('#record-id').fill('another-absent-NASA-id')
+                page.get_by_role('button',name='Inspect record').click()
+                expect(page.locator('#record-status')).to_contain_text('no exact match')
+                page.get_by_role('link',name='All collections and source notes').click()
+                expect(page.locator('main article')).to_have_count(5)
+                page.get_by_role('link',name='Pillars of Creation and the surrounding Eagle Nebula').click()
+                expect(page.locator('main article')).to_have_count(2)
+                assert 'GSFC_20171208_Archive_e000842' in page.locator('main article').first.inner_text()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 assert not errors,errors;browser.close()
             print('Browser checks passed: arbitrary NASA search, originals/captions, safe content, boards persistence/import/export, source failure, mobile')
         finally:server.shutdown()
