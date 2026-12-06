@@ -5,7 +5,7 @@ Search NASA photographs, video and audio, inspect original assets and keep priva
 **Use it:** https://coolcode.ca/missionmedia/
 
 <!-- coolcode:guide -->
-Search NASA by subject, paste a NASA ID or record URL, or browse the curated archive collections. Open a record to inspect its original assets and captions. Save records into private local boards with notes; export a backup or credits for the selected board. Dates reflect source records, and credits do not grant reuse rights. The exact record link can be shared without sharing board names or notes. No API key is needed.
+Try Canadarm2 photos, a Perseverance landing video search or Houston podcasts. The buttons reset year filters and jump to live NASA results. If NASA is unavailable, the saved archive selections still have source notes and links. Search NASA by subject, paste a NASA ID or record URL, or browse the curated archive collections. Open a record to inspect its original assets and captions. Save records into private local boards with notes; export a backup or credits for the selected board. Dates reflect source records, and credits do not grant reuse rights. The exact record link can be shared without sharing board names or notes. No API key is needed.
 <!-- /coolcode:guide -->
 
 Browse the [NASA archive media collections](https://coolcode.ca/missionmedia/collections/) for 17 verified records across five topics, including Canadian robotics, Apollo 11 launch footage and the near-infrared Pillars of Creation. Their static pages include original source links and the date when the exact metadata and asset manifests were checked. The groupings and short reading notes are editorial.
@@ -40,7 +40,7 @@ No accounts, cloud sync, external font service or API credentials are used. The 
 
 ## Expand or customize
 
-Edit `web/config.json`: add `{ "label": "Your starting point", "query": "your subject" }` entries to `presets`, change `defaultBoard`, or set `pageSize` from 1 to 100. Arbitrary valid queries work without edits. Board names are visitor input and derive from saved data, not this configuration. Change `web/` for the interface and keep NASA response normalization and export logic in `web/model.mjs`.
+Edit `web/config.json`: add `{ "group": "People and Earth", "label": "Your starting point", "query": "your subject", "type": "image" }` entries to `presets`, change `defaultBoard`, or set `pageSize` from 1 to 100. The first group is visible immediately. Other groups expand below it. Use `image`, `video`, `audio` or `all` (the default). Check each edited query against the live NASA search and inspect the results before publishing. NASA can change its catalogue. Arbitrary valid queries work without edits. Board names are visitor input and derive from saved data, not this configuration. Change `web/` for the interface and keep NASA response normalization and export logic in `web/model.mjs`.
 
 ```sh
 node --test tests/*.test.mjs

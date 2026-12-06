@@ -43,12 +43,72 @@ function link(label,url){const a=el('a',label);a.href=url;a.target='_blank';a.re
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle('error',error);}
 function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type})),a=el('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 async function getJSON(url,signal,optional=false){const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});if(optional&&r.status===404)return null;if(!r.ok)throw Error('NASA returned HTTP '+r.status+'. Try again later or open the source.');if(Number(r.headers.get('content-length'))>12e6)throw Error('NASA response is too large.');const body=await r.text();if(body.length>12e6)throw Error('NASA response is too large.');return JSON.parse(body);}
+function renderPresets() {
+  const groups=new Map();
+  for(const p of config.presets || []) {
+    const group=p.group || 'More subjects';
+    if(!groups.has(group)) groups.set(group,[]);
+    groups.get(group).push(p);
+  }
+  $('starters').hidden=!groups.size;
+  $('more-presets').hidden=groups.size<2;
+  let first=true;
+  for(const [name,picks] of groups) {
+    const row=first ? $('presets') : el('div',undefined,'presets');
+    if(!first) $('other-presets').append(el('strong',name),row);
+    first=false;
+    for(const p of picks) {
+      const type=['image','video','audio'].includes(p.type)?p.type:'all';
+      const b=button(p.label,()=>{
+        $('query').value=p.query;
+        $('media-type').value=type;
+        $('year-start').value=$('year-end').value='';
+        search(1);
+        $('discoveries').focus({preventScroll:true});
+        $('discoveries').scrollIntoView({block:'start'});
+      });
+      b.append(el('small',({image:'Photos',video:'Video',audio:'Audio',all:'All media'})[type]));
+      row.append(b);
+    }
+  }
+}
 function tab(name){for(const n of ['search','boards'])$(n+'-view').hidden=n!==name;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));if(name==='boards')renderBoards();}
 function store(next){try{localStorage.setItem(KEY,JSON.stringify({schema:SCHEMA,items:next}));library=next;$('saved-count').textContent=library.length;return true;}catch{status('board-status','Browser storage is unavailable or full. Export your boards before leaving.',true);return false;}}
 function preview(item){const placeholder=()=>el('div',item.type==='audio'?'AUDIO':item.type==='video'?'VIDEO':'NASA','media-placeholder');if(!item.thumb)return placeholder();const image=el('img',undefined,'preview');image.src=item.thumb;image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.replaceWith(placeholder()),{once:true});return image;}
 function card(item,saved=false){const c=el('article',undefined,'card');c.append(preview(item));const body=el('div',undefined,'card-body');body.append(el('span',item.type,'pill'),el('h3',item.title),el('p',[item.center,item.date?.slice(0,10)||'Source date not provided'].filter(Boolean).join(' · ')));if(saved){body.append(el('p','Board: '+item.board));if(item.notes)body.append(el('p',item.notes,'inline-note'));}const actions=el('div',undefined,'actions');actions.append(button(saved?'Inspect / edit':'Inspect & collect',()=>{tab('search');showDetail(item);}));if(saved)actions.append(button('Remove',()=>{if(confirm('Remove this media record and its notes from your local boards?')){store(library.filter(i=>i.id!==item.id));renderBoards();}}));body.append(actions);c.append(body);return c;}
 function renderResults(){$('results').replaceChildren(...items.map(i=>card(i)));if(!items.length)$('results').append(el('p',query?'No media on this page. Try a broader subject or remove the year filter.':'Search a mission, subject or person, or choose a starting point above.','empty'));$('result-count').textContent=query?total.toLocaleString()+' matching records':'Follow your curiosity.';$('previous').disabled=page<=1;$('next').disabled=page>=100||page*config.pageSize>=total;$('page-label').textContent=total?'Page '+page+' of '+Math.min(100,Math.ceil(total/config.pageSize)):'';}
-async function search(next=1){recordRequest++;searchController?.abort();const active=new AbortController();searchController=active;try{query=$('query').value.trim();const opts={type:$('media-type').value,yearStart:$('year-start').value,yearEnd:$('year-end').value,page:next,pageSize:config.pageSize};const url=searchURL(query,opts);page=next;items=[];total=0;renderResults();status('search-status','Searching NASA’s public media library…');const timer=setTimeout(()=>active.abort(),25000);let d;try{d=await getJSON(url,active.signal);}finally{clearTimeout(timer);}if(active!==searchController)return;({items,total}=parseSearch(d));renderResults();status('search-status','Live metadata checked '+new Date().toLocaleString()+'. '+items.length+' results shown.'+(total>100*config.pageSize?' NASA exposes up to 100 pages; narrow the query to explore further.':''));const u=new URL(location.href);u.searchParams.delete('item');u.hash='';for(const [k,v] of Object.entries({q:query,type:opts.type,from:opts.yearStart,to:opts.yearEnd}))v?u.searchParams.set(k,v):u.searchParams.delete(k);history.replaceState(null,'',u);}catch(e){if(active!==searchController)return;status('search-status',e.name==='AbortError'?'Search timed out. Try again or open NASA’s library.':e.message,true);}}
+async function search(next=1) {
+  recordRequest++;
+  searchController?.abort();
+  const active=new AbortController();
+  searchController=active;
+  try {
+    const term=$('query').value.trim();
+    const opts={type:$('media-type').value,yearStart:$('year-start').value,yearEnd:$('year-end').value,page:next,pageSize:config.pageSize};
+    const url=searchURL(term,opts);
+    query=term;page=next;items=[];total=0;
+    $('discoveries').textContent=query;
+    $('return-search').hidden=false;
+    renderResults();
+    $('results').replaceChildren();
+    $('result-count').textContent='';
+    status('search-status','Searching NASA’s public media library…');
+    const u=new URL(location.href);
+    u.searchParams.delete('item');u.hash='';
+    for(const [k,v] of Object.entries({q:query,type:opts.type,from:opts.yearStart,to:opts.yearEnd}))v?u.searchParams.set(k,v):u.searchParams.delete(k);
+    history.replaceState(null,'',u);
+    const timer=setTimeout(()=>active.abort(),25000);
+    let d;
+    try{d=await getJSON(url,active.signal);}finally{clearTimeout(timer);}
+    if(active!==searchController)return;
+    ({items,total}=parseSearch(d));
+    renderResults();
+    status('search-status','Live metadata checked '+new Date().toLocaleString()+'. '+items.length+' results shown.'+(total>100*config.pageSize?' NASA exposes up to 100 pages. Narrow the query to explore further.':''));
+  } catch(e) {
+    if(active!==searchController)return;
+    status('search-status',e.name==='AbortError'?'Search timed out. Try again or open NASA’s library.':e.message,true);
+  }
+}
 function renderDetail(item,detail=null,error=''){
  const panel=$('detail');panel.replaceChildren(el('p','NASA MEDIA RECORD','eyebrow'),el('h2',item.title));const share = el('a','Link to this record');share.href=shareURL(item.id);
  panel.append(link('Open original NASA record ↗',sourceURL(item.id)),document.createTextNode(' · '),share);if(item.thumb){const image=preview(item);panel.append(image);}panel.append(el('p',item.description||'No description was supplied.'),el('p',credit(item),'source-credit'));
@@ -73,4 +133,4 @@ $('export-json').onclick=()=>download('missionmedia-boards.json',JSON.stringify(
 $('import').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>5e6)throw Error('Choose a backup smaller than 5 MB.');const next=mergeBoards(library,parseBoards(await file.text())),added=next.length-library.length;if(store(next)){renderBoards();status('board-status','Imported '+added+' new items. Existing board placements and notes were kept.');}}catch(error){status('board-status','Import failed: '+error.message,true);}e.target.value='';};
 try{const raw=localStorage.getItem(KEY);if(raw)library=parseBoards(raw);}catch{status('board-status','Saved boards could not be read. Import a backup to recover them.',true);}
 try{config=await fetch('./config.json').then(r=>r.json());if(!Number.isInteger(config.pageSize)||config.pageSize<1||config.pageSize>100)config.pageSize=24;}catch{status('search-status','Starting points could not load. You can still enter any search.');}
-for(const p of config.presets||[])$('presets').append(button(p.label,()=>{$('query').value=p.query;search(1);}));renderResults();renderBoards();const params=new URLSearchParams(location.search);if(params.get('item')){inspectID(params.get('item'));}else if(params.get('q')){$('query').value=params.get('q').slice(0,200);$('media-type').value=['image','video','audio'].includes(params.get('type'))?params.get('type'):'all';for(const [id,key] of [['year-start','from'],['year-end','to']])$(id).value=/^\d{4}$/.test(params.get(key)||'')?params.get(key):'';search(1);}
+renderPresets();renderResults();renderBoards();const params=new URLSearchParams(location.search);if(params.get('item')){inspectID(params.get('item'));}else if(params.get('q')){$('query').value=params.get('q').slice(0,200);$('media-type').value=['image','video','audio'].includes(params.get('type'))?params.get('type'):'all';for(const [id,key] of [['year-start','from'],['year-end','to']])$(id).value=/^\d{4}$/.test(params.get(key)||'')?params.get(key):'';search(1);}

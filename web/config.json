@@ -1,1 +1,102 @@
-{"pageSize":24,"presets":[{"label":"Apollo 11","query":"Apollo 11"},{"label":"Earth from orbit","query":"Earth ISS"},{"label":"Artemis","query":"Artemis"},{"label":"Mars rover","query":"Mars rover"}],"defaultBoard":"My collection"}
+{
+  "pageSize": 24,
+  "presets": [
+    {
+      "group": "Start here",
+      "label": "Canadarm2",
+      "query": "Canadarm2",
+      "type": "image"
+    },
+    {
+      "group": "Start here",
+      "label": "Pillars of Creation",
+      "query": "Pillars of Creation",
+      "type": "image"
+    },
+    {
+      "group": "Start here",
+      "label": "Landing on Mars",
+      "query": "Perseverance landing",
+      "type": "video"
+    },
+    {
+      "group": "Start here",
+      "label": "Apollo 11",
+      "query": "Apollo 11",
+      "type": "all"
+    },
+    {
+      "group": "People and Earth",
+      "label": "Chris Hadfield",
+      "query": "Chris Hadfield",
+      "type": "image"
+    },
+    {
+      "group": "People and Earth",
+      "label": "Vancouver",
+      "query": "Vancouver",
+      "type": "image"
+    },
+    {
+      "group": "People and Earth",
+      "label": "Auroras from orbit",
+      "query": "Aurora ISS",
+      "type": "image"
+    },
+    {
+      "group": "People and Earth",
+      "label": "Earth from orbit",
+      "query": "Earth ISS",
+      "type": "all"
+    },
+    {
+      "group": "Beyond Earth",
+      "label": "Earthrise",
+      "query": "Earthrise",
+      "type": "image"
+    },
+    {
+      "group": "Beyond Earth",
+      "label": "Saturn’s rings",
+      "query": "Saturn rings",
+      "type": "image"
+    },
+    {
+      "group": "Beyond Earth",
+      "label": "Voyager",
+      "query": "Voyager",
+      "type": "image"
+    },
+    {
+      "group": "Beyond Earth",
+      "label": "Mars rovers",
+      "query": "Mars rover",
+      "type": "all"
+    },
+    {
+      "group": "Missions to watch or hear",
+      "label": "Shuttle launches",
+      "query": "Space Shuttle launch",
+      "type": "video"
+    },
+    {
+      "group": "Missions to watch or hear",
+      "label": "Artemis",
+      "query": "Artemis",
+      "type": "all"
+    },
+    {
+      "group": "Missions to watch or hear",
+      "label": "Artemis audio",
+      "query": "Artemis",
+      "type": "audio"
+    },
+    {
+      "group": "Missions to watch or hear",
+      "label": "Houston podcasts",
+      "query": "Houston We Have a Podcast",
+      "type": "audio"
+    }
+  ],
+  "defaultBoard": "My collection"
+}
